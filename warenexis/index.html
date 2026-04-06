@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Warenexis — Inventory Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Exo+2:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#06080F;--bg2:#0B0F1C;--surface:#0F1525;--surface2:#151d35;
+  --brand:#00E5FF;--brand2:#0099CC;--accent:#FF6B35;--accent2:#FF3D00;
+  --yellow:#FFD600;--green:#00FF88;--violet:#A855F7;--pink:#FF0080;
+  --border:rgba(0,229,255,0.12);--text:#EAEEFF;--text2:rgba(234,238,255,0.6);--text3:rgba(234,238,255,0.28);
+  --ff-head:'Black Ops One',cursive;--ff-body:'Exo 2',sans-serif;
+  --ease-spring:cubic-bezier(0.34,1.56,0.64,1);--ease-out:cubic-bezier(0.16,1,0.3,1);
+}
+html{scroll-behavior:smooth;}
+body{font-family:var(--ff-body);background:var(--bg);color:var(--text);overflow-x:hidden;cursor:none;}
+
+/* ─ CURSOR ─ */
+#cur{position:fixed;width:10px;height:10px;background:var(--brand);border-radius:50%;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);mix-blend-mode:screen;transition:width .15s,height .15s,background .2s;}
+#cur2{position:fixed;width:38px;height:38px;border:1.5px solid var(--brand);border-radius:50%;pointer-events:none;z-index:99998;transform:translate(-50%,-50%);opacity:0.35;transition:all .2s var(--ease-out);mix-blend-mode:screen;}
+body:has(a:hover,button:hover) #cur{width:18px;height:18px;background:var(--accent);}
+body:has(a:hover,button:hover) #cur2{transform:translate(-50%,-50%) scale(0.5);border-color:var(--accent);}
+
+/* ─ SCANLINES ─ */
+body::before{content:'';position:fixed;inset:0;z-index:9997;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.025) 3px,rgba(0,0,0,0.025) 4px);}
+body::after{content:'';position:fixed;inset:0;z-index:9996;pointer-events:none;background:radial-gradient(ellipse 100% 100% at 50% 50%,transparent 55%,rgba(6,8,15,0.65) 100%);}
+
+/* ─ NAV ─ */
+#nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 60px;height:68px;display:flex;align-items:center;justify-content:space-between;transition:all .4s;}
+#nav.scrolled{background:rgba(6,8,15,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nlogo{display:flex;align-items:center;gap:11px;text-decoration:none;}
+.nmark{width:40px;height:40px;background:linear-gradient(135deg,var(--brand),var(--violet));border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:var(--ff-head);font-size:16px;color:#000;box-shadow:0 0 20px rgba(0,229,255,0.4);transition:transform .3s var(--ease-spring),box-shadow .3s;}
+.nlogo:hover .nmark{transform:rotate(-10deg) scale(1.1);box-shadow:0 0 40px rgba(0,229,255,0.7);}
+.ntext{font-family:var(--ff-head);font-size:19px;color:white;letter-spacing:1px;}
+.ntext span{color:var(--brand);text-shadow:0 0 18px var(--brand);}
+.nlinks{display:flex;align-items:center;gap:4px;}
+.nlink{padding:8px 15px;border-radius:50px;font-size:13px;font-weight:600;color:var(--text2);text-decoration:none;transition:all .2s;letter-spacing:.4px;}
+.nlink:hover{color:var(--brand);background:rgba(0,229,255,0.07);}
+.ncta{padding:10px 22px;background:linear-gradient(135deg,var(--brand),var(--violet));color:#000;border:none;border-radius:50px;font-family:var(--ff-body);font-size:14px;font-weight:800;cursor:pointer;text-decoration:none;transition:all .3s var(--ease-spring);box-shadow:0 0 18px rgba(0,229,255,0.3);letter-spacing:.4px;}
+.ncta:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 0 36px rgba(0,229,255,0.55);}
+
+/* ─ HERO ─ */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:80px 60px 0;}
+#star-c{position:absolute;inset:0;z-index:0;}
+.hsky{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,229,255,0.09) 0%,transparent 55%),radial-gradient(ellipse 55% 40% at 15% 30%,rgba(168,85,247,0.06) 0%,transparent 50%),radial-gradient(ellipse 45% 45% at 85% 20%,rgba(255,107,53,0.05) 0%,transparent 50%),var(--bg);}
+.hgrid{position:absolute;bottom:0;left:0;right:0;height:54%;z-index:1;background-image:linear-gradient(rgba(0,229,255,0.065) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.065) 1px,transparent 1px);background-size:60px 60px;transform:perspective(600px) rotateX(60deg);transform-origin:bottom center;mask-image:linear-gradient(180deg,transparent 0%,rgba(0,0,0,0.6) 40%,black 100%);}
+.hglow{position:absolute;bottom:0;left:0;right:0;height:2px;z-index:2;background:linear-gradient(90deg,transparent,var(--brand),transparent);animation:glowS 4s ease-in-out infinite;opacity:.55;}
+@keyframes glowS{0%,100%{opacity:.25;transform:scaleX(.5);}50%{opacity:.75;transform:scaleX(1);}}
+#world-c{position:absolute;bottom:0;left:0;right:0;height:56%;z-index:3;}
+
+/* HUD CARDS */
+.hud{position:absolute;z-index:15;background:rgba(9,13,26,0.88);border:1px solid var(--border);border-radius:13px;padding:13px 17px;backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,0.5),0 0 0 1px rgba(0,229,255,0.04);font-size:13px;font-weight:600;white-space:nowrap;}
+.hud1{top:26%;right:7%;animation:hf1 7s ease-in-out infinite -2s;}
+.hud2{top:38%;left:5%;animation:hf1 8.5s ease-in-out infinite -5s;}
+.hud3{top:16%;left:13%;animation:hf1 6s ease-in-out infinite -1s;}
+.hud4{bottom:37%;right:4%;animation:hf1 9s ease-in-out infinite -3.5s;}
+@keyframes hf1{0%,100%{transform:translateY(0);}50%{transform:translateY(-13px);}}
+.hlabel{font-size:9.5px;color:var(--brand);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:5px;}
+.hval{font-family:var(--ff-head);font-size:20px;color:white;letter-spacing:.5px;}
+.htrend{font-size:11px;margin-top:3px;}
+.htrend.up{color:var(--green);}.htrend.dn{color:#FF4D6A;}
+.hping{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;animation:pulse 1.6s ease-in-out infinite;}
+.pg{background:var(--green);box-shadow:0 0 8px var(--green);}.py{background:var(--yellow);box-shadow:0 0 8px var(--yellow);}.pr{background:#FF4D6A;box-shadow:0 0 8px #FF4D6A;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.6;transform:scale(1.35);}}
+
+/* HERO CONTENT */
+.hcontent{position:relative;z-index:10;text-align:center;max-width:920px;}
+.heyebrow{display:inline-flex;align-items:center;gap:9px;background:rgba(0,229,255,0.055);border:1px solid rgba(0,229,255,0.18);border-radius:50px;padding:7px 19px;font-size:11px;font-weight:700;color:var(--brand);letter-spacing:2px;text-transform:uppercase;margin-bottom:26px;animation:fadeUp .8s var(--ease-out) .2s both;}
+.htitle{font-family:var(--ff-head);font-size:clamp(46px,7.5vw,98px);line-height:.96;letter-spacing:2px;margin-bottom:22px;animation:fadeUp .9s var(--ease-out) .35s both;}
+.htitle .l1{display:block;color:white;}
+.htitle .l2{display:block;background:linear-gradient(90deg,var(--brand) 0%,var(--violet) 50%,var(--accent) 100%);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradS 3s ease-in-out infinite,fadeUp .9s var(--ease-out) .45s both;}
+@keyframes gradS{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+.hsub{font-size:17px;font-weight:400;color:var(--text2);line-height:1.7;max-width:540px;margin:0 auto 42px;animation:fadeUp .8s var(--ease-out) .55s both;}
+.hbtns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;animation:fadeUp .8s var(--ease-out) .65s both;}
+
+/* Buttons */
+.bprim{padding:17px 40px;background:var(--brand);color:#000;border:none;border-radius:50px;font-family:var(--ff-body);font-size:16px;font-weight:900;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:9px;transition:all .3s var(--ease-spring);box-shadow:0 0 36px rgba(0,229,255,0.38),0 8px 22px rgba(0,0,0,0.3);letter-spacing:.4px;position:relative;overflow:hidden;}
+.bprim::before{content:'';position:absolute;inset:0;border-radius:50px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.28),transparent);transform:translateX(-100%);transition:transform .5s;}
+.bprim:hover::before{transform:translateX(100%);}
+.bprim:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 0 72px rgba(0,229,255,0.6),0 16px 36px rgba(0,0,0,0.4);}
+.bsec{padding:17px 40px;background:transparent;color:white;border:2px solid rgba(255,255,255,0.14);border-radius:50px;font-family:var(--ff-body);font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:9px;transition:all .3s var(--ease-spring);}
+.bsec:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-3px);box-shadow:0 0 28px rgba(0,229,255,0.18);}
+.barrow{display:inline-block;transition:transform .25s var(--ease-spring);}
+.bprim:hover .barrow{transform:translateX(5px);}
+
+/* TICKER */
+.ticker{display:flex;gap:0;justify-content:center;margin-top:58px;padding:18px 36px;background:rgba(0,229,255,0.035);border:1px solid var(--border);border-radius:14px;animation:fadeUp .8s var(--ease-out) .75s both;flex-wrap:wrap;}
+.titem{text-align:center;padding:0 28px;border-right:1px solid var(--border);}
+.titem:last-child{border-right:none;}
+.tval{font-family:var(--ff-head);font-size:32px;color:var(--brand);text-shadow:0 0 18px rgba(0,229,255,0.45);line-height:1;}
+.tlabel{font-size:10.5px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-top:5px;}
+
+/* Scroll hint */
+.scrollhint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--text3);font-size:10.5px;letter-spacing:2px;text-transform:uppercase;animation:fadeUp 1s var(--ease-out) 1.2s both;}
+.smouse{width:22px;height:36px;border:2px solid rgba(0,229,255,0.28);border-radius:11px;display:flex;justify-content:center;padding-top:5px;}
+.sdot{width:4px;height:7px;background:var(--brand);border-radius:2px;animation:sdotA 2s ease-in-out infinite;box-shadow:0 0 7px var(--brand);}
+@keyframes sdotA{0%{transform:translateY(0);opacity:1;}100%{transform:translateY(11px);opacity:0;}}
+
+/* ─ CONVEYOR SECTION ─ */
+#conv{padding:100px 60px;background:var(--bg2);position:relative;overflow:hidden;}
+.convglow{position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--brand),transparent);}
+.convbottom{position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--violet),transparent);}
+.slabel{font-size:11px;font-weight:700;color:var(--brand);letter-spacing:3px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:9px;}
+.slabel::before{content:'';flex:0 0 28px;height:2px;background:var(--brand);}
+.stitle{font-family:var(--ff-head);font-size:clamp(30px,4.5vw,56px);color:white;line-height:1.04;letter-spacing:1.5px;margin-bottom:14px;}
+.stitle span{color:var(--brand);text-shadow:0 0 28px rgba(0,229,255,0.4);}
+.ssub{font-size:16px;color:var(--text2);line-height:1.65;max-width:460px;}
+#conv-c{width:100%;height:130px;margin-top:52px;border-radius:12px;border:1px solid var(--border);}
+
+/* ─ HOW IT WORKS ─ */
+#how{padding:100px 60px;position:relative;}
+.how3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:56px;}
+.hwcard{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:34px 30px;position:relative;overflow:hidden;transition:all .35s var(--ease-spring);}
+.hwcard::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,229,255,0.05),transparent);opacity:0;transition:opacity .3s;}
+.hwcard:hover::before{opacity:1;}
+.hwcard:hover{transform:translateY(-8px) rotate(-.5deg);border-color:rgba(0,229,255,0.28);box-shadow:0 20px 56px rgba(0,0,0,0.55),0 0 36px rgba(0,229,255,0.09);}
+.hwnum{font-family:var(--ff-head);font-size:76px;color:rgba(0,229,255,0.06);line-height:1;position:absolute;top:14px;right:18px;transition:color .3s;}
+.hwcard:hover .hwnum{color:rgba(0,229,255,0.11);}
+.hwico{font-size:40px;margin-bottom:22px;display:inline-block;transition:transform .3s var(--ease-spring);filter:drop-shadow(0 0 10px rgba(0,229,255,0.28));}
+.hwcard:hover .hwico{transform:scale(1.14) rotate(-5deg);}
+.hwttl{font-family:var(--ff-head);font-size:19px;color:white;margin-bottom:11px;letter-spacing:.5px;}
+.hwdsc{font-size:14px;color:var(--text2);line-height:1.65;}
+
+/* ─ FEATURES BENTO ─ */
+#feat{padding:100px 60px;background:var(--bg2);position:relative;}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin-top:56px;}
+.bc{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:26px;position:relative;overflow:hidden;transition:all .3s var(--ease-spring);}
+.bc:hover{border-color:rgba(0,229,255,0.22);box-shadow:0 10px 36px rgba(0,0,0,0.45);}
+.bc:hover .bico{transform:scale(1.1) rotate(-5deg);}
+.bico{font-size:30px;margin-bottom:14px;display:inline-block;transition:transform .3s var(--ease-spring);}
+.bttl{font-family:var(--ff-head);font-size:16px;color:white;margin-bottom:7px;letter-spacing:.4px;}
+.bdsc{font-size:13px;color:var(--text2);line-height:1.6;}
+.bbadge{display:inline-flex;align-items:center;gap:5px;background:rgba(0,229,255,0.07);border:1px solid rgba(0,229,255,0.18);color:var(--brand);border-radius:50px;padding:3px 11px;font-size:11px;font-weight:700;margin-top:11px;letter-spacing:.4px;}
+.b1{grid-column:1/5;}
+.b2{grid-column:5/9;}
+.b3{grid-column:9/13;}
+.b4{grid-column:1/7;padding:32px;background:linear-gradient(135deg,#071430 0%,var(--surface) 100%);border-color:rgba(0,229,255,0.18);}
+.b4 .bttl{font-size:22px;}
+.b5{grid-column:7/13;}
+.b6{grid-column:1/5;}
+.b7{grid-column:5/9;}
+.b8{grid-column:9/13;}
+/* mini chart bars */
+.barchart{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:14px;}
+.bbar{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(180deg,var(--brand),rgba(0,229,255,0.25));min-height:4px;transition:height .6s var(--ease-spring);}
+
+/* ─ ROLES ─ */
+#roles{padding:100px 60px;}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:56px;}
+.rc{border-radius:22px;padding:44px;position:relative;overflow:hidden;transition:all .35s var(--ease-spring);}
+.rc:hover{transform:translateY(-7px) scale(1.01);}
+.rmgr{background:linear-gradient(135deg,#030910,#0B1C38);border:1.5px solid rgba(0,229,255,0.13);}
+.rstk{background:linear-gradient(135deg,#170325,#2B0948);border:1.5px solid rgba(168,85,247,0.22);}
+.rc::before{content:'';position:absolute;top:-55px;right:-55px;width:190px;height:190px;border-radius:50%;filter:blur(55px);opacity:.28;transition:opacity .3s,transform .3s;}
+.rc:hover::before{opacity:.5;transform:scale(1.2);}
+.rmgr::before{background:var(--brand);}
+.rstk::before{background:var(--violet);}
+.remo{font-size:48px;margin-bottom:18px;display:block;filter:drop-shadow(0 0 18px rgba(0,229,255,0.3));}
+.rtag{display:inline-flex;align-items:center;gap:5px;border-radius:50px;padding:5px 13px;font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:18px;}
+.rmgr .rtag{background:rgba(0,229,255,0.09);color:var(--brand);border:1px solid rgba(0,229,255,0.18);}
+.rstk .rtag{background:rgba(168,85,247,0.09);color:var(--violet);border:1px solid rgba(168,85,247,0.18);}
+.rttl{font-family:var(--ff-head);font-size:26px;color:white;margin-bottom:12px;letter-spacing:.5px;}
+.rdsc{font-size:14.5px;color:rgba(234,238,255,0.58);line-height:1.65;margin-bottom:26px;}
+.rlist{list-style:none;display:flex;flex-direction:column;gap:9px;}
+.rlist li{display:flex;align-items:center;gap:9px;font-size:13.5px;color:rgba(234,238,255,0.72);}
+.rchk{width:19px;height:19px;border-radius:50%;background:rgba(255,255,255,0.09);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:white;flex-shrink:0;}
+
+/* ─ CTA ─ */
+#cta{padding:120px 60px;background:var(--bg);text-align:center;position:relative;overflow:hidden;}
+.ctaorb{position:absolute;border-radius:50%;filter:blur(80px);animation:orbF 8s ease-in-out infinite;}
+.co1{width:480px;height:480px;background:rgba(0,229,255,0.07);top:-140px;left:-90px;}
+.co2{width:380px;height:380px;background:rgba(168,85,247,0.07);bottom:-90px;right:-90px;animation-delay:-4s;}
+@keyframes orbF{0%,100%{transform:translate(0,0);}33%{transform:translate(28px,-18px);}66%{transform:translate(-18px,28px);}}
+.ctattl{font-family:var(--ff-head);font-size:clamp(36px,5vw,66px);color:white;line-height:1.04;letter-spacing:1.5px;margin-bottom:18px;position:relative;z-index:1;}
+.ctattl span{background:linear-gradient(90deg,var(--brand),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.ctasub{font-size:17px;color:var(--text2);margin-bottom:44px;position:relative;z-index:1;}
+.ctabtns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;position:relative;z-index:1;}
+
+/* ─ FOOTER ─ */
+footer{padding:44px 60px;background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;}
+.flogo{display:flex;align-items:center;gap:9px;text-decoration:none;}
+.fmark{width:30px;height:30px;background:linear-gradient(135deg,var(--brand),var(--violet));border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--ff-head);font-size:13px;color:#000;}
+.ftext{font-family:var(--ff-head);font-size:15px;color:white;}
+.ftext span{color:var(--brand);}
+.fcopy{font-size:12.5px;color:var(--text3);}
+.flinks{display:flex;gap:22px;}
+.flink{font-size:12.5px;color:var(--text3);text-decoration:none;transition:color .2s;}
+.flink:hover{color:var(--brand);}
+
+/* ─ ANIMS ─ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(32px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-22px);}to{opacity:1;transform:translateY(0);}}
+.reveal{opacity:0;transform:translateY(38px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out);}
+.reveal.vis{opacity:1;transform:translateY(0);}
+.reveal-l{opacity:0;transform:translateX(-36px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out);}
+.reveal-l.vis{opacity:1;transform:translateX(0);}
+.reveal-r{opacity:0;transform:translateX(36px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out);}
+.reveal-r.vis{opacity:1;transform:translateX(0);}
+.d1{transition-delay:100ms;}.d2{transition-delay:200ms;}.d3{transition-delay:300ms;}
+
+@media(max-width:1024px){
+  #nav{padding:0 26px;}
+  #hero,#conv,#how,#feat,#roles,#cta{padding:80px 26px;}
+  .how3,.rg{grid-template-columns:1fr;}
+  .bento{grid-template-columns:1fr 1fr;}
+  .b1,.b2,.b3,.b4,.b5,.b6,.b7,.b8{grid-column:auto;}
+  .hud{display:none;}
+}
+@media(max-width:640px){
+  .nlinks{display:none;}
+  .bento{grid-template-columns:1fr;}
+  .ticker{gap:14px;padding:14px 18px;}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur2"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="nlogo">
+    <div class="nmark">W</div>
+    <span class="ntext">Ware<span>nexis</span></span>
+  </a>
+  <div class="nlinks">
+    <a href="#how" class="nlink">How It Works</a>
+    <a href="#feat" class="nlink">Features</a>
+    <a href="#roles" class="nlink">For Teams</a>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <a href="login.html" class="nlink">Sign In</a>
+    <a href="signup.html" class="ncta">Launch App →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hsky"></div>
+  <canvas id="star-c"></canvas>
+  <div class="hgrid"></div>
+  <div class="hglow"></div>
+  <canvas id="world-c"></canvas>
+
+  <!-- HUD Panels -->
+  <div class="hud hud1">
+    <div class="hlabel"><span class="hping pg"></span>Live Stock</div>
+    <div class="hval" id="hud-stock">4,290</div>
+    <div class="htrend up">↑ +186 today</div>
+  </div>
+  <div class="hud hud2">
+    <div class="hlabel"><span class="hping py"></span>Active Trucks</div>
+    <div class="hval">3</div>
+    <div class="htrend up">↑ All Moving</div>
+  </div>
+  <div class="hud hud3">
+    <div class="hlabel"><span class="hping pg"></span>Warehouses</div>
+    <div class="hval">3 / 3</div>
+    <div class="htrend up">↑ Online</div>
+  </div>
+  <div class="hud hud4">
+    <div class="hlabel"><span class="hping pr"></span>Low Stock</div>
+    <div class="hval" style="color:#FF4D6A;">3 SKUs</div>
+    <div class="htrend dn">↓ Reorder Now</div>
+  </div>
+
+  <div class="hcontent">
+    <div class="heyebrow">
+      <div class="hping pg" style="width:8px;height:8px;border-radius:50%;display:inline-block;animation:pulse 2s ease-in-out infinite;"></div>
+      Real-Time Inventory Intelligence
+    </div>
+    <h1 class="htitle">
+      <span class="l1">TRACK EVERY BOX.</span>
+      <span class="l2">KNOW EVERY NUMBER.</span>
+    </h1>
+    <p class="hsub">The only inventory platform built for pure speed. Managers log stock in 3 seconds. Stakeholders see everything, live — from any device.</p>
+    <div class="hbtns">
+      <a href="signup.html" class="bprim">Start Free Today <span class="barrow">→</span></a>
+      <a href="login.html" class="bsec"><span style="font-size:13px;">▶</span> View Live Demo</a>
+    </div>
+    <div class="ticker">
+      <div class="titem"><div class="tval" id="t1">0</div><div class="tlabel">Stock Logged Today</div></div>
+      <div class="titem"><div class="tval" id="t2">0</div><div class="tlabel">Warehouses Tracked</div></div>
+      <div class="titem"><div class="tval" id="t3">0</div><div class="tlabel">Transactions</div></div>
+      <div class="titem"><div class="tval">∞</div><div class="tlabel">Uptime</div></div>
+    </div>
+  </div>
+  <div class="scrollhint">
+    <div class="smouse"><div class="sdot"></div></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- CONVEYOR -->
+<section id="conv">
+  <div class="convglow"></div>
+  <div class="convbottom"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;">
+    <div>
+      <div class="slabel reveal">The Platform</div>
+      <h2 class="stitle reveal d1">YOUR WAREHOUSE<br/><span>NEVER SLEEPS</span></h2>
+      <p class="ssub reveal d2">Every scan, every shipment, every restock — tracked in real time. Your warehouse is alive with data, and Warenexis is its brain.</p>
+    </div>
+    <canvas id="conv-c"></canvas>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div style="max-width:580px;">
+    <div class="slabel reveal">Process</div>
+    <h2 class="stitle reveal d1">3 STEPS.<br/><span>FULL CONTROL.</span></h2>
+  </div>
+  <div class="how3">
+    <div class="hwcard reveal d1">
+      <div class="hwnum">01</div>
+      <div class="hwico">🔑</div>
+      <div class="hwttl">SIGN IN & SET ROLE</div>
+      <p class="hwdsc">Choose Manager or Stakeholder. Your entire dashboard auto-configures for your workflow. Zero setup friction.</p>
+    </div>
+    <div class="hwcard reveal d2">
+      <div class="hwnum">02</div>
+      <div class="hwico">⚡</div>
+      <div class="hwttl">LOG STOCK FAST</div>
+      <p class="hwdsc">Tap product → set quantity → save. Done in under 3 seconds. One-tap quick mode for field use.</p>
+    </div>
+    <div class="hwcard reveal d3">
+      <div class="hwnum">03</div>
+      <div class="hwico">📊</div>
+      <div class="hwttl">SEE EVERYTHING LIVE</div>
+      <p class="hwdsc">Charts update instantly. Stakeholders get full visibility. Alerts fire automatically when stock drops low.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES BENTO -->
+<section id="feat">
+  <div style="max-width:580px;">
+    <div class="slabel reveal">Features</div>
+    <h2 class="stitle reveal d1">BUILT FOR<br/><span>SERIOUS OPS.</span></h2>
+  </div>
+  <div class="bento">
+    <div class="bc b1 reveal"><div class="bico">⚡</div><div class="bttl">3-Second Entry</div><p class="bdsc">Quick-chip mode, auto-timestamp, SKU lookup. Fastest stock logging you've ever used.</p><div class="bbadge">🏆 Fastest</div></div>
+    <div class="bc b2 reveal d1"><div class="bico">🔔</div><div class="bttl">Smart Alerts</div><p class="bdsc">Threshold-based low stock alerts. Get notified before you run out.</p></div>
+    <div class="bc b3 reveal d2"><div class="bico">🏭</div><div class="bttl">Multi-Warehouse</div><p class="bdsc">Track unlimited locations from one unified view.</p></div>
+    <div class="bc b4 reveal d1">
+      <div class="bico" style="font-size:36px;">📈</div>
+      <div class="bttl">Live Analytics Dashboard</div>
+      <p class="bdsc">Real-time charts: stock trends over time, product distribution, warehouse comparison. Updates on every transaction.</p>
+      <div class="barchart" id="bbar">
+        <div class="bbar" style="height:42%;"></div><div class="bbar" style="height:66%;"></div>
+        <div class="bbar" style="height:52%;"></div><div class="bbar" style="height:82%;"></div>
+        <div class="bbar" style="height:62%;"></div><div class="bbar" style="height:92%;"></div>
+        <div class="bbar" style="height:72%;"></div><div class="bbar" style="height:100%;"></div>
+      </div>
+    </div>
+    <div class="bc b5 reveal d2"><div class="bico">📥</div><div class="bttl">One-Click Export</div><p class="bdsc">Download filtered CSV reports. Filter by date, product, warehouse, type.</p><div class="bbadge">📊 Excel Ready</div></div>
+    <div class="bc b6 reveal"><div class="bico">🔐</div><div class="bttl">Role-Based Access</div><p class="bdsc">Managers and stakeholders each see exactly what they need.</p></div>
+    <div class="bc b7 reveal d1"><div class="bico">📱</div><div class="bttl">Mobile-First</div><p class="bdsc">Designed for the warehouse floor. Works on any screen, any device.</p></div>
+    <div class="bc b8 reveal d2"><div class="bico">🌐</div><div class="bttl">Always Online</div><p class="bdsc">99.9% uptime. Your inventory is always there when you need it.</p></div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section id="roles">
+  <div style="max-width:580px;">
+    <div class="slabel reveal">For Teams</div>
+    <h2 class="stitle reveal d1">TWO ROLES.<br/><span>ONE PLATFORM.</span></h2>
+  </div>
+  <div class="rg">
+    <div class="rc rmgr reveal d1">
+      <span class="remo">🏭</span>
+      <div class="rtag">Warehouse Manager</div>
+      <div class="rttl">FAST. FOCUSED. FLOOR-READY.</div>
+      <p class="rdsc">A lean, mobile-optimized dashboard for pure speed. Log dozens of transactions per minute without friction.</p>
+      <ul class="rlist">
+        <li><div class="rchk">✓</div>One-tap quick entry mode</li>
+        <li><div class="rchk">✓</div>Product SKU auto-fill</li>
+        <li><div class="rchk">✓</div>Real-time recent entries panel</li>
+        <li><div class="rchk">✓</div>Warehouse-scoped view</li>
+        <li><div class="rchk">✓</div>Activity history</li>
+      </ul>
+    </div>
+    <div class="rc rstk reveal d2">
+      <span class="remo">📊</span>
+      <div class="rtag" style="background:rgba(168,85,247,0.09);color:var(--violet);border:1px solid rgba(168,85,247,0.18);">Company Stakeholder</div>
+      <div class="rttl">SEE ALL. DECIDE SMARTER.</div>
+      <p class="rdsc">Bird's-eye command center with live charts, alerts, multi-warehouse views, and one-click export.</p>
+      <ul class="rlist">
+        <li><div class="rchk" style="background:rgba(168,85,247,0.18);">✓</div>Real-time inventory overview</li>
+        <li><div class="rchk" style="background:rgba(168,85,247,0.18);">✓</div>Stock trend charts</li>
+        <li><div class="rchk" style="background:rgba(168,85,247,0.18);">✓</div>Low stock alert dashboard</li>
+        <li><div class="rchk" style="background:rgba(168,85,247,0.18);">✓</div>Multi-warehouse comparison</li>
+        <li><div class="rchk" style="background:rgba(168,85,247,0.18);">✓</div>Excel export & reports</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="ctaorb co1"></div>
+  <div class="ctaorb co2"></div>
+  <div class="slabel reveal" style="justify-content:center;">Get Started</div>
+  <h2 class="ctattl reveal d1">READY TO TAKE<br/><span>FULL CONTROL?</span></h2>
+  <p class="ctasub reveal d2">Free to start. No credit card. 2-minute setup.</p>
+  <div class="ctabtns reveal d3">
+    <a href="signup.html" class="bprim">Create Free Account <span class="barrow">→</span></a>
+    <a href="login.html" class="bsec">Sign In to Demo</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#" class="flogo">
+    <div class="fmark">W</div>
+    <span class="ftext">Waren<span>exis</span></span>
+  </a>
+  <div class="fcopy">© 2025 Warenexis. Inventory Intelligence Platform.</div>
+  <div class="flinks">
+    <a href="login.html" class="flink">Login</a>
+    <a href="signup.html" class="flink">Sign Up</a>
+    <a href="#feat" class="flink">Features</a>
+  </div>
+</footer>
+
+<script>
+/* ════ CURSOR ════ */
+const C=document.getElementById('cur'),C2=document.getElementById('cur2');
+let mx=innerWidth/2,my=innerHeight/2,fx=mx,fy=my;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;C.style.left=mx+'px';C.style.top=my+'px';});
+(function L(){fx+=(mx-fx)*0.1;fy+=(my-fy)*0.1;C2.style.left=fx+'px';C2.style.top=fy+'px';requestAnimationFrame(L);})();
+
+/* ════ NAVBAR ════ */
+window.addEventListener('scroll',()=>document.getElementById('nav').classList.toggle('scrolled',scrollY>20),{passive:true});
+
+/* ════ STAR FIELD ════ */
+(()=>{
+  const c=document.getElementById('star-c'),ctx=c.getContext('2d');
+  let W,H,stars=[];
+  const init=()=>{
+    W=c.width=innerWidth;H=c.height=innerHeight;
+    stars=Array.from({length:220},()=>({
+      x:Math.random()*W,y:Math.random()*H*0.65,
+      r:Math.random()*1.4+0.2,
+      a:Math.random(),da:(Math.random()*0.004+0.001)*(Math.random()<.5?1:-1),
+      twinkle:Math.random()<.35
+    }));
+  };
+  const draw=()=>{
+    ctx.clearRect(0,0,W,H);
+    stars.forEach(s=>{
+      if(s.twinkle){s.a+=s.da;if(s.a>1||s.a<.15)s.da*=-1;}
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(170,195,255,${s.a})`;ctx.fill();
+      if(s.r>1.1){
+        const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r*5);
+        g.addColorStop(0,`rgba(0,229,255,${s.a*.25})`);g.addColorStop(1,'transparent');
+        ctx.beginPath();ctx.arc(s.x,s.y,s.r*5,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+      }
+    });
+    requestAnimationFrame(draw);
+  };
+  init();draw();window.addEventListener('resize',init);
+})();
+
+/* ════ WORLD CANVAS — Trucks + Buildings + Packages ════ */
+(()=>{
+  const c=document.getElementById('world-c'),ctx=c.getContext('2d');
+  let W,H,t=0;
+  const resize=()=>{W=c.width=c.offsetWidth;H=c.height=c.offsetHeight;};
+
+  /* TRUCKS */
+  const trucks=[
+    {x:-80,sp:2.0,sc:1.0,col:'#00E5FF',cab:'#007A8C',dir:1,lane:0,init:false},
+    {x:0,sp:1.5,sc:0.72,col:'#FF6B35',cab:'#8B2800',dir:-1,lane:1,init:true},
+    {x:0,sp:2.2,sc:0.82,col:'#A855F7',cab:'#5B1A9A',dir:1,lane:0,init:false},
+  ];
+
+  /* PACKAGES floating up */
+  const pkgs=Array.from({length:14},(_,i)=>({
+    x:Math.random()*2-0.5,// fraction of W
+    y:0.15+Math.random()*0.4,
+    vy:-(0.0004+Math.random()*0.0006),
+    vx:(Math.random()-.5)*0.0003,
+    rot:Math.random()*Math.PI*2,
+    rv:(Math.random()-.5)*0.025,
+    sz:14+Math.random()*16,
+    col:['#00E5FF','#FF6B35','#FFD600','#A855F7','#00FF88','#FF0080'][i%6],
+    al:0.55+Math.random()*0.35,
+  }));
+
+  /* CLOUDS */
+  const clouds=Array.from({length:5},()=>({
+    x:Math.random(),y:0.04+Math.random()*0.12,
+    sp:0.00015+Math.random()*0.0002,al:0.07+Math.random()*.05
+  }));
+
+  function drawWarehouse(x,y,w,h,label,col){
+    /* drop shadow */
+    ctx.fillStyle='rgba(0,0,0,0.28)';ctx.fillRect(x+5,y+5,w,h);
+    /* body */
+    ctx.fillStyle=col;ctx.fillRect(x,y,w,h);
+    /* roof sheen */
+    ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(x,y,w,h*.14);
+    /* windows */
+    const rows=3,cols=3,pw=(w-16)/(cols+1),ph=(h*.68)/(rows+1);
+    for(let r=0;r<rows;r++)for(let cc=0;cc<cols;cc++){
+      const wx=x+pw*(cc+.55)+4,wy=y+h*.18+ph*(r+.4);
+      /* window blink */
+      const bright=.15+.25*Math.abs(Math.sin(t*.04+(r+cc)*1.1));
+      ctx.fillStyle=`rgba(0,229,255,${bright})`;ctx.fillRect(wx,wy,pw*.6,ph*.55);
+    }
+    /* door */
+    ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(x+w/2-10,y+h-26,20,26);
+    /* label */
+    ctx.font=`bold 10px 'Exo 2',sans-serif`;ctx.fillStyle='rgba(0,229,255,.65)';ctx.textAlign='center';
+    ctx.fillText(label,x+w/2,y-5);
+    /* rooftop blink */
+    ctx.beginPath();ctx.arc(x+w/2,y+5,3.5,0,Math.PI*2);
+    ctx.fillStyle=`rgba(0,229,255,${.35+.4*Math.abs(Math.sin(t*.05+x))})`;ctx.fill();
+  }
+
+  function drawTruck(tr,gy){
+    const s=tr.sc,d=tr.dir;
+    ctx.save();ctx.translate(tr.x,gy);
+    if(d===-1)ctx.scale(-1,1);
+    /* trailer */
+    const tw=70*s,th=34*s;
+    ctx.fillStyle=tr.col;
+    if(ctx.roundRect){ctx.beginPath();ctx.roundRect(-tw*.08,-(th+5*s),tw,th,4*s);ctx.fill();}
+    else{ctx.fillRect(-tw*.08,-(th+5*s),tw,th);}
+    /* trailer shine */
+    ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fillRect(-tw*.08,-(th+5*s),tw,5*s);
+    /* company label */
+    ctx.fillStyle='rgba(0,0,0,0.45)';ctx.font=`bold ${7*s}px 'Exo 2',sans-serif`;ctx.textAlign='center';
+    ctx.fillText('WARENEXIS',-tw*.08+tw/2,-(th/2+5*s));
+    /* cab */
+    const cw=24*s,ch=30*s;
+    ctx.fillStyle=tr.cab;
+    if(ctx.roundRect){ctx.beginPath();ctx.roundRect(tw*.9,-(ch+1*s),cw,ch+4*s,4*s);ctx.fill();}
+    else{ctx.fillRect(tw*.9,-(ch+1*s),cw,ch+4*s);}
+    /* windshield */
+    ctx.fillStyle=`rgba(0,229,255,${.18+.08*Math.sin(t*.03)})`;
+    ctx.fillRect(tw*.92,-(ch*.9),cw*.78,ch*.38);
+    /* headlight */
+    ctx.beginPath();ctx.arc(tw*.9+cw-.5,-(th/2+3*s),3.5*s,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,240,90,${.55+.3*Math.sin(t*.04)})`;ctx.fill();
+    const hg=ctx.createRadialGradient(tw*.9+cw+12,-(th/2+3*s),0,tw*.9+cw+12,-(th/2+3*s),36*s);
+    hg.addColorStop(0,'rgba(255,240,90,0.22)');hg.addColorStop(1,'transparent');
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(tw*.9+cw+12,-(th/2+3*s),36*s,0,Math.PI*2);ctx.fill();
+    /* wheels */
+    [-tw*.08+12*s,tw*.9+cw*.3].forEach(wx=>{
+      const wy=5*s,wr=10*s;
+      ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(wx,wy+wr,wr*1.1,wr*.35,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#050C1A';ctx.beginPath();ctx.arc(wx,wy,wr,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(180,210,255,.28)';ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.arc(wx,wy,wr*.55,0,Math.PI*2);ctx.stroke();
+      for(let sp=0;sp<4;sp++){
+        const a=(t*.07+sp*Math.PI/2)*d;
+        ctx.strokeStyle='rgba(160,200,255,.18)';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(wx+Math.cos(a)*wr*.1,wy+Math.sin(a)*wr*.1);
+        ctx.lineTo(wx+Math.cos(a)*wr*.5,wy+Math.sin(a)*wr*.5);ctx.stroke();
+      }
+    });
+    /* exhaust smoke */
+    for(let k=0;k<3;k++){
+      const off=(t*.45+k*20)%58,al=1-off/58;
+      ctx.beginPath();ctx.arc(tw*.9-1,-(ch+1*s)-off*.38,2.5+off*.07,0,Math.PI*2);
+      ctx.fillStyle=`rgba(140,170,195,${al*.22})`;ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPkg(p){
+    ctx.save();ctx.globalAlpha=p.al*(0.72+.22*Math.sin(t*.035));
+    ctx.translate(p.x*W,p.y*H);ctx.rotate(p.rot);
+    const s=p.sz;
+    ctx.fillStyle=p.col;ctx.fillRect(-s/2,-s/2,s,s);
+    ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(-s/2,-s/2,s,s*.18);
+    ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(-s/2,0);ctx.lineTo(s/2,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-s/2);ctx.lineTo(0,s/2);ctx.stroke();
+    ctx.globalAlpha*=.35;ctx.strokeStyle=p.col;ctx.lineWidth=1;ctx.strokeRect(-s/2-2,-s/2-2,s+4,s+4);
+    ctx.restore();
+  }
+
+  function drawCloud(cl){
+    ctx.save();ctx.globalAlpha=cl.al;ctx.fillStyle='rgba(190,215,255,1)';
+    const cx=cl.x*W,cy=cl.y*H;
+    [[0,0,16],[18,-10,12],[-15,-5,11],[14,-5,10]].forEach(([ox,oy,r])=>{ctx.beginPath();ctx.arc(cx+ox,cy+oy,r,0,Math.PI*2);ctx.fill();});
+    ctx.restore();
+  }
+
+  /* INIT truck positions */
+  trucks.forEach((tr,i)=>{
+    tr.x=tr.dir===1?-100+(i*W*.35):W+100-(i*W*.35);
+  });
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);t++;
+    const GY=H*.84;
+
+    /* clouds */
+    clouds.forEach(cl=>{cl.x+=cl.sp;if(cl.x>1.1)cl.x=-0.1;drawCloud(cl);});
+
+    /* warehouses */
+    const wdata=[
+      {x:.1,w:78,h:115,col:'#0A1728',lbl:'HUB W1'},
+      {x:.33,w:105,h:88,col:'#0C1C2C',lbl:'HUB W2'},
+      {x:.58,w:90,h:96,col:'#0B1522',lbl:'HUB W3'},
+      {x:.8,w:68,h:76,col:'#0A1728',lbl:'DEPOT'},
+    ];
+    wdata.forEach(w=>drawWarehouse(w.x*W,GY-w.h,w.w,w.h,w.lbl,w.col));
+
+    /* road */
+    const rh=20;
+    ctx.fillStyle='#080E1E';ctx.fillRect(0,GY-rh,W,rh+2);
+    ctx.fillStyle='rgba(0,229,255,.13)';ctx.fillRect(0,GY-rh,W,2);ctx.fillRect(0,GY,W,2);
+    ctx.setLineDash([28,18]);ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,GY-rh/2);ctx.lineTo(W,GY-rh/2);ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* road glow */
+    const rg=ctx.createLinearGradient(0,GY-rh,0,GY);
+    rg.addColorStop(0,'rgba(0,229,255,.04)');rg.addColorStop(1,'transparent');
+    ctx.fillStyle=rg;ctx.fillRect(0,GY-rh,W,rh);
+
+    /* trucks */
+    trucks.forEach(tr=>{
+      const laneY=GY-(tr.lane===0?5:14);
+      tr.x+=tr.sp*tr.dir;
+      if(tr.dir===1&&tr.x>W+160)tr.x=-160;
+      if(tr.dir===-1&&tr.x<-160)tr.x=W+160;
+      drawTruck(tr,laneY);
+    });
+
+    /* packages */
+    pkgs.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.rot+=p.rv;
+      if(p.y<-0.08)p.y=0.58+Math.random()*.18;
+      if(p.x<-0.1)p.x=1.1;if(p.x>1.1)p.x=-0.1;
+      drawPkg(p);
+    });
+
+    /* ground glow */
+    const sg=ctx.createLinearGradient(0,GY,0,H);
+    sg.addColorStop(0,'rgba(0,229,255,.045)');sg.addColorStop(1,'transparent');
+    ctx.fillStyle=sg;ctx.fillRect(0,GY,W,H-GY);
+
+    requestAnimationFrame(draw);
+  }
+
+  resize();draw();
+  window.addEventListener('resize',()=>{resize();});
+})();
+
+/* ════ CONVEYOR CANVAS ════ */
+(()=>{
+  const c=document.getElementById('conv-c');if(!c)return;
+  const ctx=c.getContext('2d');
+  let W,H,t=0,pkgs=[];
+  const resize=()=>{
+    W=c.width=c.offsetWidth;H=c.height=c.offsetHeight;
+    pkgs=Array.from({length:8},(_,i)=>({
+      x:(i/7)*W*1.1,y:H*.4,
+      sz:20+Math.random()*13,
+      col:['#00E5FF','#FF6B35','#FFD600','#A855F7','#00FF88','#FF0080','#FF3B5C','#00BFFF'][i],
+      bob:Math.random()*Math.PI*2,bs:.025+Math.random()*.018,
+    }));
+  };
+  const draw=()=>{
+    ctx.clearRect(0,0,W,H);t++;
+    const BY=H*.54,BH=20;
+    /* belt body */
+    ctx.fillStyle='#080F22';ctx.fillRect(0,BY,W,BH);
+    /* moving ridges */
+    ctx.strokeStyle='rgba(0,229,255,.14)';ctx.lineWidth=2;
+    for(let i=0;i<W/28+2;i++){
+      const x=(i*28-t*2.2)%(W+28)-14;
+      ctx.beginPath();ctx.moveTo(x,BY);ctx.lineTo(x,BY+BH);ctx.stroke();
+    }
+    /* belt glow edges */
+    ctx.fillStyle='rgba(0,229,255,.22)';ctx.fillRect(0,BY,W,2);
+    ctx.fillStyle='rgba(0,229,255,.1)';ctx.fillRect(0,BY+BH-2,W,2);
+    /* rollers */
+    [0,W*.25,W*.5,W*.75,W].forEach(rx=>{
+      ctx.fillStyle='#131F38';ctx.beginPath();ctx.arc(rx,BY+BH/2,BH/2,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(0,229,255,.2)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(rx,BY+BH/2,BH/2*.58,0,Math.PI*2);ctx.stroke();
+    });
+    /* scanner sweep */
+    const sx=(t*2.8)%W;
+    const sg=ctx.createLinearGradient(sx-22,0,sx+22,0);
+    sg.addColorStop(0,'transparent');sg.addColorStop(.5,'rgba(0,229,255,.28)');sg.addColorStop(1,'transparent');
+    ctx.fillStyle=sg;ctx.fillRect(sx-22,BY-H*.32,44,H*.32+BH);
+    ctx.font='bold 9.5px Exo 2,sans-serif';ctx.fillStyle='rgba(0,229,255,.55)';ctx.textAlign='center';
+    ctx.fillText('SCAN',sx,BY-H*.32+13);
+    /* packages */
+    pkgs.forEach(p=>{
+      p.x-=1.85;if(p.x<-50)p.x=W+50;
+      p.bob+=p.bs;
+      const by2=BY-p.sz/2+1.5+Math.sin(p.bob)*2;
+      ctx.save();ctx.translate(p.x,by2);
+      /* shadow */
+      ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,p.sz/2+3.5,p.sz*.46,p.sz*.1,0,0,Math.PI*2);ctx.fill();
+      /* box */
+      const s=p.sz;
+      ctx.fillStyle=p.col;ctx.fillRect(-s/2,-s/2,s,s);
+      ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(-s/2,-s/2,s,s*.2);
+      ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(-s/2,0);ctx.lineTo(s/2,0);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,-s/2);ctx.lineTo(0,s/2);ctx.stroke();
+      ctx.restore();
+    });
+    /* labels */
+    ctx.font='bold 10px Exo 2,sans-serif';ctx.fillStyle='rgba(0,229,255,.38)';
+    ctx.textAlign='left';ctx.fillText('← WAREHOUSE IN',10,BY+BH+15);
+    ctx.textAlign='right';ctx.fillText('DISPATCH OUT →',W-10,BY+BH+15);
+    requestAnimationFrame(draw);
+  };
+  resize();draw();window.addEventListener('resize',()=>{resize();});
+})();
+
+/* ════ SCROLL REVEAL ════ */
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const d=e.target.classList.contains('d1')?110:e.target.classList.contains('d2')?220:e.target.classList.contains('d3')?330:0;
+      setTimeout(()=>e.target.classList.add('vis'),d);io.unobserve(e.target);
+    }
+  });
+},{threshold:.1});
+document.querySelectorAll('.reveal,.reveal-l,.reveal-r').forEach(el=>io.observe(el));
+
+/* ════ SMOOTH SCROLL ════ */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    const t=document.querySelector(a.getAttribute('href'));
+    if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});}
+  });
+});
+
+/* ════ COUNTER ANIM ════ */
+function aC(el,target,dur=1600){
+  const s=performance.now();
+  (function step(now){
+    const p=Math.min((now-s)/dur,1),e=1-Math.pow(1-p,4);
+    el.textContent=Math.round(target*e);if(p<1)requestAnimationFrame(step);
+  })(s);
+}
+const tio=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      aC(document.getElementById('t1'),186);
+      aC(document.getElementById('t2'),3);
+      aC(document.getElementById('t3'),19);
+      tio.disconnect();
+    }
+  });
+},{threshold:.5});
+const tk=document.querySelector('.ticker');if(tk)tio.observe(tk);
+
+/* Live hud tick */
+let hv=4290;
+setInterval(()=>{
+  hv+=Math.floor(Math.random()*4+1);
+  const el=document.getElementById('hud-stock');
+  if(el)el.textContent=hv.toLocaleString('en-IN');
+},2600);
+
+/* ════ BENTO CHART ════ */
+(()=>{
+  let fr=0;
+  const update=()=>{
+    fr++;if(fr%100===0){
+      document.querySelectorAll('.bbar').forEach(b=>{b.style.height=(28+Math.random()*72)+'%';});
+    }
+    requestAnimationFrame(update);
+  };
+  update();
+})();
+
+/* ════ PARALLAX ════ */
+window.addEventListener('scroll',()=>{
+  const sy=scrollY;
+  const hc=document.querySelector('.hcontent');if(hc)hc.style.transform=`translateY(${sy*.22}px)`;
+  document.querySelectorAll('.hud').forEach((h,i)=>h.style.transform=`translateY(${sy*(.08+i*.025)}px)`);
+},{passive:true});
+
+/* ════ RIPPLE ════ */
+document.querySelectorAll('.bprim,.ncta').forEach(btn=>{
+  btn.addEventListener('click',function(e){
+    const r=this.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    const size=Math.max(r.width,r.height)*2;
+    const rip=document.createElement('span');
+    rip.style.cssText=`position:absolute;border-radius:50%;background:rgba(255,255,255,.22);width:${size}px;height:${size}px;left:${x-size/2}px;top:${y-size/2}px;animation:rA .6s linear;pointer-events:none;`;
+    this.style.position='relative';this.style.overflow='hidden';
+    this.appendChild(rip);setTimeout(()=>rip.remove(),700);
+  });
+});
+const rs=document.createElement('style');
+rs.textContent='@keyframes rA{0%{transform:scale(0);opacity:.5;}100%{transform:scale(1);opacity:0;}}';
+document.head.appendChild(rs);
+</script>
+</body>
+</html>
